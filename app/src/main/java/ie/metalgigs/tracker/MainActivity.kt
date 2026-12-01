@@ -1,0 +1,122 @@
+package ie.metalgigs.tracker
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ie.metalgigs.tracker.ui.GigsScreen
+import ie.metalgigs.tracker.ui.MetalTheme
+import ie.metalgigs.tracker.ui.SourcesScreen
+import ie.metalgigs.tracker.ui.formatDay
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MetalTheme { GigApp() }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GigApp(vm: GigViewModel = viewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+
+    // Every time the app comes to the foreground, pull the latest list.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.refresh() }
+
+    val today = LocalDate.now()
+    val upcoming = state.data.gigs.count { !it.localDate.isBefore(today) }
+
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text("Irish Metal Gigs", fontWeight = FontWeight.Black)
+                            val updated = state.data.updated
+                                ?.let { runCatching { formatDay(LocalDate.parse(it)) }.getOrNull() }
+                            Text(
+                                buildString {
+                                    append("$upcoming upcoming")
+                                    if (updated != null) append(" · updated $updated")
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    actions = {
+                        if (state.refreshing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.padding(end = 16.dp).size(22.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            IconButton(onClick = vm::refresh) {
+                                Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
+                            }
+                        }
+                    },
+                )
+                state.error?.let { msg ->
+                    Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(msg, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Spacer(Modifier.width(4.dp))
+                        }
+                    }
+                }
+                TabRow(selectedTabIndex = tab) {
+                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Gigs") })
+                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Where to check") })
+                }
+            }
+        },
+    ) { padding ->
+        val modifier = Modifier.fillMaxSize().padding(padding)
+        when (tab) {
+            0 -> GigsScreen(state = state, today = today, onRefresh = vm::refresh, modifier = modifier)
+            else -> SourcesScreen(sources = state.data.sources, modifier = modifier)
+        }
+    }
+}

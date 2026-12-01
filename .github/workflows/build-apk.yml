@@ -1,0 +1,64 @@
+name: Build APK
+
+# Rebuild the app when its code changes. Pushing only data/gigs.json needs no
+# rebuild: the app downloads that file every time it opens.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'data/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # One signing key for every build, so new APKs install over the old one.
+      # Created on the first run and committed back to the repo.
+      - name: Create signing key (first run only)
+        run: |
+          if [ ! -f app/signing.keystore ]; then
+            keytool -genkeypair -v -storetype PKCS12 -keystore app/signing.keystore \
+              -alias metalgigs -storepass metalgigs -keypass metalgigs \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Metal Gigs IE"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+            git add app/signing.keystore
+            git commit -m "Add app signing key [skip ci]"
+            git push
+          fi
+
+      - name: Build
+        run: >
+          gradle assembleDebug --no-daemon
+          -PgigsUrl=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/data/gigs.json
+          -PversionCode=${{ github.run_number }}
+
+      - name: Publish to the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk metal-gig-tracker.apk
+          gh release view latest >/dev/null 2>&1 || \
+            gh release create latest --title "Latest build" --notes "Download metal-gig-tracker.apk on your phone and open it to install."
+          gh release upload latest metal-gig-tracker.apk --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metal-gig-tracker-apk
+          path: metal-gig-tracker.apk
