@@ -194,12 +194,14 @@ def update_existing(g, f, today):
     if f["tmId"] and g.get("tmId") != f["tmId"]:
         g["tmId"] = f["tmId"]
     new = f["status"]
-    old = g.get("status") or "Unknown"
+    old = g.get("status")
+    if old == "Unknown":  # legacy value: blank means unknown
+        g["status"] = old = None
     keep_manual = old in ("Few left", "Sold out") and new == "On sale"
     if new and new != old and not keep_manual:
         g["status"] = new
         g["statusChanged"] = today
-        changed.append(f"status {old} -> {new}")
+        changed.append(f"status {old or 'blank'} -> {new}")
     if not g.get("ticketsReleased") and f["released"]:
         g["ticketsReleased"] = f["released"]
         changed.append("release date")
@@ -220,7 +222,7 @@ def new_gig(f, today, venue_sizes):
         "venue": f["venue"],
         "city": f["city"],
         "priceFrom": f["price"],
-        "status": f["status"] or "Unknown",
+        "status": f["status"],  # None (blank) when Ticketmaster doesn't say
         "ticketsReleased": f["released"],
         "tickets": {"label": "Buy (Ticketmaster)", "url": f["url"]} if f["url"] else None,
         "setlist": setlist_link(f["headliner"]),

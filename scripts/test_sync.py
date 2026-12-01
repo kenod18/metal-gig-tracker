@@ -108,6 +108,19 @@ class MergeTests(unittest.TestCase):
         g = next(g for g in data["gigs"] if g["headliner"] == "Anthrax")
         self.assertEqual(g["status"], "Cancelled")
 
+    def test_unknown_status_stays_blank(self):
+        data = base_data()
+        data["gigs"][0]["status"] = "Unknown"  # legacy value on Anthrax
+        run(data, [
+            tm_event("O1", "Some Band", "2027-02-01", "Opium", "Dublin", ["Some Band"], code="offsale"),
+            tm_event("A1", "Anthrax", "2027-03-14", "3Arena", "Dublin", ["Anthrax"], code="offsale",
+                     sale=None),
+        ])
+        new = next(g for g in data["gigs"] if g["headliner"] == "Some Band")
+        self.assertIsNone(new["status"])
+        anthrax = next(g for g in data["gigs"] if g["headliner"] == "Anthrax")
+        self.assertIsNone(anthrax["status"])
+
     def test_dump_round_trips_real_file(self):
         with open(s.DATA, encoding="utf-8") as fh:
             data = json.load(fh)

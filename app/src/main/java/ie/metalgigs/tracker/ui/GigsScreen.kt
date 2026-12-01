@@ -262,7 +262,9 @@ private fun GigCard(gig: Gig, today: LocalDate, uri: UriHandler) {
                 if (gig.status == "On sale" && isRecent(gig.statusChanged, today)) {
                     Pill("NOW ON SALE", PillColors(Color(0xFF2E7D32), Color.White))
                 }
-                Pill(gig.status, statusColors(gig.status))
+                // Only show a status that's actually known.
+                gig.status?.takeIf { it.isNotBlank() && !it.equals("Unknown", ignoreCase = true) }
+                    ?.let { Pill(it, statusColors(it)) }
                 gig.genre?.let { Pill(it, genreColors(it)) }
                 gig.venueSize?.let { Pill(it, PillColors(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)) }
             }

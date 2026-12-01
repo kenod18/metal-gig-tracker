@@ -13,7 +13,8 @@ data class Gig(
     val venue: String,
     val city: String,
     val priceFrom: Double? = null,
-    val status: String = "Unknown",
+    /** Blank when the ticket status isn't known. */
+    val status: String? = null,
     val ticketsReleased: String? = null,
     val tickets: Link? = null,
     val setlist: Link? = null,
