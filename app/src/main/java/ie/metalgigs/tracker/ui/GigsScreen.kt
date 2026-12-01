@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +63,12 @@ private val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)
 fun formatDay(d: LocalDate): String = dayFmt.format(d)
 
 private fun euro(v: Double) = String.format(Locale.UK, "€%.2f", v)
+
+/** True when [isoDate] is within the last week. */
+private fun isRecent(isoDate: String?, today: LocalDate): Boolean {
+    val d = isoDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return false
+    return ChronoUnit.DAYS.between(d, today) in 0..6
+}
 
 private fun daysLabel(days: Long): String = when {
     days == -1L -> "Yesterday"
@@ -249,6 +256,12 @@ private fun GigCard(gig: Gig, today: LocalDate, uri: UriHandler) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (isRecent(gig.added, today)) {
+                    Pill("NEW", PillColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary))
+                }
+                if (gig.status == "On sale" && isRecent(gig.statusChanged, today)) {
+                    Pill("NOW ON SALE", PillColors(Color(0xFF2E7D32), Color.White))
+                }
                 Pill(gig.status, statusColors(gig.status))
                 gig.genre?.let { Pill(it, genreColors(it)) }
                 gig.venueSize?.let { Pill(it, PillColors(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)) }

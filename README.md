@@ -7,11 +7,20 @@ A read-only Android app for the *Ireland Metal & Hard Rock Gig Tracker* Sheet.
 - The list has filters for city and genre, a search box, and grouping by month. Tap a gig for notes plus ticket and setlist links.
 - A second tab lists the "Where to check" sources.
 
-## Updating the gig list
+## Keeping the gig list up to date
 
-1. Update the Claude Sheet as usual.
-2. Ask Claude to export the Sheet to `data/gigs.json` and push it.
-3. Open the app. It picks up the new list, usually within a few minutes of the push. No rebuild or reinstall is needed.
+`data/gigs.json` is the master list.
+
+- **Nightly sync:** every morning, [sync-gigs.yml](.github/workflows/sync-gigs.yml) runs [scripts/sync_ticketmaster.py](scripts/sync_ticketmaster.py). It needs the `TICKETMASTER_API_KEY` repo secret.
+  - **Adds:** new metal and hard rock gigs in Ireland and Belfast. They show a **NEW** badge in the app for a week.
+  - **Updates:** ticket status, release date and a missing price. Gigs that just went on sale show **NOW ON SALE** for a week. Cancelled and postponed shows are flagged.
+  - **Keeps:** hand-written notes, support acts, genres and curated links. A "Few left" or "Sold out" status set by hand is never overwritten with "On sale".
+  - **Prunes:** gigs more than 60 days in the past.
+  - **Can't see:** gigs Ticketmaster doesn't sell (Skiddle, Eventbrite, WeGotTickets, small venues). Add those by editing `gigs.json` directly, or ask Claude.
+- **Manual run:** Actions → *Sync gigs from Ticketmaster* → *Run workflow*.
+- **Stale warning:** the app's header turns red ("list is N days old") if the list hasn't synced for more than 3 days.
+
+No rebuild is needed for data changes: the app downloads the list every time it opens.
 
 ## Getting the app on your phone
 

@@ -43,6 +43,7 @@ import ie.metalgigs.tracker.ui.MetalTheme
 import ie.metalgigs.tracker.ui.SourcesScreen
 import ie.metalgigs.tracker.ui.formatDay
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,15 +74,22 @@ fun GigApp(vm: GigViewModel = viewModel()) {
                     title = {
                         Column {
                             Text("Irish Metal Gigs", fontWeight = FontWeight.Black)
-                            val updated = state.data.updated
-                                ?.let { runCatching { formatDay(LocalDate.parse(it)) }.getOrNull() }
+                            val updatedDate = state.data.updated
+                                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                            val ageDays = updatedDate?.let { ChronoUnit.DAYS.between(it, today) }
+                            // The list syncs nightly, so more than 3 days old means the sync has stopped.
+                            val stale = ageDays != null && ageDays > 3
                             Text(
                                 buildString {
                                     append("$upcoming upcoming")
-                                    if (updated != null) append(" · updated $updated")
+                                    when {
+                                        stale -> append(" · list is $ageDays days old")
+                                        updatedDate != null -> append(" · updated ${formatDay(updatedDate)}")
+                                    }
                                 },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (stale) FontWeight.Bold else FontWeight.Normal,
+                                color = if (stale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     },

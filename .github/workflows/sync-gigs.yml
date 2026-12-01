@@ -1,0 +1,44 @@
+name: Sync gigs from Ticketmaster
+
+on:
+  schedule:
+    - cron: '30 5 * * *'   # every morning, ~05:30 Irish time
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/sync-gigs.yml'
+
+permissions:
+  contents: write
+
+concurrency: sync-gigs
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test merge logic
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - name: Sync with Ticketmaster
+        if: github.event_name != 'push'
+        env:
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: python3 scripts/sync_ticketmaster.py
+
+      - name: Commit updated list
+        if: github.event_name != 'push'
+        run: |
+          git add data/gigs.json
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Nightly gig sync $(date -u +%F)"
+            git push
+          fi

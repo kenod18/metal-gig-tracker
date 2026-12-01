@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths-ignore:
       - 'data/**'
+      - 'scripts/**'
+      - '.github/workflows/sync-gigs.yml'
       - '**.md'
   workflow_dispatch:
 

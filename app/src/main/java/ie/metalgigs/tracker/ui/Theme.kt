@@ -41,6 +41,8 @@ fun statusColors(status: String): PillColors = when (status) {
     "Few left" -> PillColors(Color(0xFF4A2A08), Color(0xFFFFC27A))
     "Sold out" -> PillColors(Color(0xFF4D1414), Color(0xFFFF9C97))
     "Not on sale yet" -> PillColors(Color(0xFF12304D), Color(0xFF9CCBFF))
+    "Cancelled" -> PillColors(Color(0xFF6B1010), Color(0xFFFFFFFF))
+    "Postponed" -> PillColors(Color(0xFF4A2A08), Color(0xFFFFC27A))
     else -> PillColors(Color(0xFF2A2A2D), Color(0xFFB8B3B3))
 }
 
