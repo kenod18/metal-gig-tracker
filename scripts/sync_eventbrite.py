@@ -47,7 +47,12 @@ def api_get(path, token, params):
             if e.code == 404:
                 return None  # organiser deleted / id wrong – reported by the caller
             if e.code not in (429, 500, 502, 503) or attempt == 3:
-                raise SystemExit(f"Eventbrite API error {e.code} on {path}")
+                try:
+                    detail = json.load(e)
+                    detail = f"{detail.get('error')}: {detail.get('error_description')}"
+                except Exception:
+                    detail = ""
+                raise SystemExit(f"Eventbrite API error {e.code} on {path} {detail}".strip())
         except (urllib.error.URLError, TimeoutError) as e:
             if attempt == 3:
                 raise SystemExit(f"Eventbrite API unreachable: {e}")
