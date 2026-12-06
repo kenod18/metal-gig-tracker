@@ -176,7 +176,7 @@ def dedupe(fields):
 
 def core(name):
     """The act's own name, without "(Metallica tribute)", ", Tribute to...", " - tour name" etc."""
-    return norm(re.split(r"\s*[(,:|]|\s+[-–]\s+|\s+presented by\s+|\s+\+\s+", name or "", maxsplit=1, flags=re.I)[0])
+    return norm(re.split(r"\s*[(,:|!]|\s+[-–]\s+|\s+presented by\s+|\s+\+\s+", name or "", maxsplit=1, flags=re.I)[0])
 
 
 def find_match(gigs, f):
