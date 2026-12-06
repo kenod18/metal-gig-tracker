@@ -82,11 +82,18 @@ def split_title(title):
     return t.strip(" ,"), support, sold_out
 
 
+UNREADABLE = []  # ticket pages that couldn't be read this run (Yapsody may queue datacenter traffic)
+
+
 def ticket_info(url):
     """(price in EUR or None, sold_out) from a Yapsody ticket page."""
     try:
         page = get(url)
     except Exception:
+        UNREADABLE.append(url)
+        return None, False
+    if "ld+json" not in page:  # a waiting-room / queue page, not the event
+        UNREADABLE.append(url)
         return None, False
     price = None
     for block in re.findall(r'<script[^>]*ld\+json[^>]*>(.*?)</script>', page, re.S):
@@ -154,6 +161,8 @@ def main():
     print(f"Dolans listings: {len(items)} upcoming events.")
     report, picked = merge_dolans(data, items, datetime.now(DUBLIN).date())
     extra = [f"\n**Picked as metal/hard rock: {len(picked)}**"] + [f"- {x}" for x in picked]
+    if UNREADABLE:
+        extra += [f"\n**Ticket pages not readable from this server (no price / sold-out check): {len(UNREADABLE)}**"]
     tm.save_and_report(data, report, "Dolans (Limerick)", extra)
 
 
