@@ -15,10 +15,11 @@ TODAY = date(2026, 12, 6)
 
 
 def ev(name, d, venue="Voodoo", city="Belfast", sold=False, avail=True, sales_start="2026-10-01T09:00:00Z",
-       currency="GBP", price="15.00", status="live", sub="Metal", summary="", trusted=False):
+       currency="GBP", price="15.00", status="live", sub="Metal", summary="", address=""):
     return {"id": name, "name": {"text": name}, "summary": summary, "status": status,
             "url": f"https://www.eventbrite.co.uk/e/{name[:6]}-tickets-1?aff=x", "start": {"local": f"{d}T19:00:00"},
-            "venue": {"name": venue, "address": {"city": city}}, "subcategory": {"name": sub}, "_trusted": trusted,
+            "venue": {"name": venue, "address": {"city": city, "localized_address_display": address}},
+            "subcategory": {"name": sub},
             "ticket_availability": {"is_sold_out": sold, "has_available_tickets": avail,
                                     "start_sales_date": {"utc": sales_start},
                                     "minimum_ticket_price": {"currency": currency, "major_value": price,
@@ -61,16 +62,42 @@ class EventbriteTests(unittest.TestCase):
         self.assertEqual(by["Belfast"]["support"], "Tide 7, Evoke")
 
     def test_skips_non_metal_talks_and_dateless_postponements(self):
-        data = data_with()
+        data = data_with(gig("2027-03-07", "Gun Ghaol", "Fibber Magees", "Dublin"))
         rep, skipped = eb.merge_eventbrite(data, [
             ev("Look Who's Talking Megadeth!", "2027-03-08"),
             ev("Emo Nite! at The Parlour Belfast", "2026-12-31", sub="Alternative"),
             ev("Venom Inc at The Deers Head Belfast - New date coming soon", "2027-01-29"),
             ev("Discharge at Ulster Sports Club Belfast 5/3/27", "2027-03-05", sub="Punk/Hardcore"),
-            ev("Gun Ghaol – Fred Zeppelins, Cork", "2027-03-05", city="Cork", sub="", trusted=True),
+            ev("A Tribute to Kings Of Leon & The Strokes Belfast 3rd April 2027.", "2027-04-03", sub="Rock"),
+            ev("Gun Ghaol – Fred Zeppelins, Cork", "2027-03-05", city="Cork", sub=""),  # known act, no genre
         ], NOW, TODAY)
-        self.assertEqual([g["headliner"] for g in data["gigs"]], ["Gun Ghaol"])
-        self.assertEqual(len(skipped), 4)
+        self.assertEqual([(g["headliner"], g["city"]) for g in data["gigs"]], [("Gun Ghaol", "Cork"), ("Gun Ghaol", "Dublin")])
+        self.assertEqual(len(skipped), 5)
+
+    def test_known_act_counts_whatever_eventbrite_tags_it(self):
+        data = data_with(gig("2027-05-07", "Trivax", "Fibber Magees", "Dublin"))
+        eb.merge_eventbrite(data, [ev("TRIVAX - FIRE OVER EIRÉ TOUR - KINOS, CORK", "2027-05-06", venue="Kino Events House",
+                                      city="Kino", address="Kino Events House, 22 Washington Street West, Cork",
+                                      sub="Electronic")], NOW, TODAY)
+        self.assertEqual([(g["headliner"], g["city"]) for g in data["gigs"]], [("TRIVAX", "Cork"), ("Trivax", "Dublin")])
+
+    def test_metal_tribute_targets_accepted(self):
+        data = data_with()
+        _, skipped = eb.merge_eventbrite(data, [
+            ev("Motörwrecked - The UK's most authentic sounding tribute to Motörhead!", "2027-04-30", sub="Rock"),
+            ev("Linkin Cork! Ireland's tribute to Linkin Park", "2027-01-23", city="Cork", sub="Rock"),
+            ev("GREEN WEEK – The Irish Tribute to Green Day!", "2027-01-22", sub="Rock"),
+        ], NOW, TODAY)
+        self.assertEqual(len(data["gigs"]), 2)
+        self.assertEqual(len(skipped), 1)
+
+    def test_city_from_address_not_city_field(self):
+        data = data_with(gig("2027-02-20", "The Grudge (Tool tribute)", "Kino", "Cork"))
+        rep, _ = eb.merge_eventbrite(data, [ev("The Grudge (Tool Tribute) / 13th Step (A perfect Circle Tribute) @ The Kino",
+                                               "2027-02-20", venue="Kino Events House", city="Kino",
+                                               address="22 Washington Street West, Cork", sub="Rock")], NOW, TODAY)
+        self.assertEqual(len(data["gigs"]), 1)  # matched, not duplicated
+        self.assertEqual(rep["added"], [])
 
     def test_not_on_sale_yet_and_cancelled(self):
         data = data_with(gig("2027-03-26", "Underdark", "The Deer's Head", "Belfast", status="On sale"))

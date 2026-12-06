@@ -26,9 +26,13 @@ import sync_ticketmaster as tm
 API = "https://www.eventbriteapi.com/v3"
 ORGANIZERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "eventbrite_organizers.json")
 
-METAL = re.compile(r"\b(metal|doom|sludge|thrash|stoner|grind|riff|blackened|blackgaze|deathcore|metalcore|"
-                   r"metallica|sabbath|maiden|megadeth|slayer|pantera|slipknot|motorhead|tool|"
-                   r"rage against the machine|ratm)\b", re.I)
+METAL = re.compile(r"\b(metal|doom|sludge|thrash|stoner|grind|riff|blackened|blackgaze|deathcore|metalcore|hardcore fest|"
+                   r"metallica|sabbath|maiden|megadeth|slayer|pantera|slipknot|mot[oö]rhead|tool tribute|"
+                   r"rage against the machine|ratm|linkin park|guns n'? ?roses|gnr|ac/?dc|judas priest|ozzy|"
+                   r"system of a down|korn|limp bizkit|rammstein|thin lizzy|whitesnake|def leppard|bon jovi|"
+                   r"alice cooper|kiss tribute|deftones|disturbed|avenged sevenfold)\b", re.I)
+CITIES = ["Belfast", "Dublin", "Cork", "Limerick", "Galway", "Derry", "Waterford", "Kilkenny", "Swords",
+          "Drogheda", "Dundalk", "Sligo", "Athlone", "Lisburn", "Newry", "Bangor", "Portrush", "Wexford", "Kildare"]
 NOT_A_GIG = re.compile(r"\b(market|quiz|talk(ing)?|podcast|club ?night|nite|karaoke|hardcoreoke|burlesque|"
                        r"workshop|brunch)\b", re.I)
 POSTPONED = re.compile(r"new date (coming soon|tba|tbc)|postponed|rescheduled", re.I)
@@ -110,7 +114,18 @@ def event_status(ev, now):
     return None
 
 
-def event_to_fields(ev, now):
+def venue_city(venue):
+    """Eventbrite's city field is unreliable ('Kino', 'Duboin', 'Dublin 8'): look through the whole address."""
+    addr = venue.get("address") or {}
+    text = " ".join(str(addr.get(k) or "") for k in ("city", "localized_address_display", "localized_area_display",
+                                                       "region", "address_1", "address_2")) + " " + (venue.get("name") or "")
+    for c in CITIES:
+        if re.search(rf"\b{c}\b", text, re.I):
+            return c
+    return re.sub(r"\s*\d+$", "", addr.get("city") or "").strip()
+
+
+def event_to_fields(ev, now, known_acts=frozenset()):
     name = ((ev.get("name") or {}).get("text") or "").strip()
     local = ((ev.get("start") or {}).get("local") or "")[:10]
     venue = ev.get("venue") or {}
@@ -120,11 +135,13 @@ def event_to_fields(ev, now):
     sub = ((ev.get("subcategory") or {}).get("name") or "")
     if NOT_A_GIG.search(name):
         return None, "not a gig"
-    # Bands' and tribute acts' own pages are trusted whole; promoters' events must look metal.
-    if not (ev.get("_trusted") or METAL.search(name) or METAL.search(summary) or re.search(r"metal", sub, re.I)):
-        return None, f"not tagged metal ({sub or 'no genre'})"
     headliner, support = clean_name(name)
-    city = re.sub(r"\s*\d+$", "", ((venue.get("address") or {}).get("city") or "")).strip()
+    # Promoters' genre tags are hit and miss (Trivax is tagged "Electronic"), so an act we already
+    # list counts as metal too.
+    known = tm.core(headliner) in known_acts or tm.norm(headliner) in known_acts
+    if not (known or METAL.search(name) or METAL.search(summary) or re.search(r"metal", sub, re.I)):
+        return None, f"not tagged metal ({sub or 'no genre'})"
+    city = venue_city(venue)
     ta = ev.get("ticket_availability") or {}
     low = ta.get("minimum_ticket_price") or {}
     price = None
@@ -157,8 +174,12 @@ def event_to_fields(ev, now):
 
 def merge_eventbrite(data, events, now, today_d):
     fields, skipped = [], []
+    known_acts = set()
+    for g in data["gigs"]:
+        known_acts |= {tm.core(g["headliner"]), tm.norm(g["headliner"])}
+    known_acts.discard("")
     for ev in events:
-        f, why = event_to_fields(ev, now)
+        f, why = event_to_fields(ev, now, frozenset(known_acts))
         if not f:
             skipped.append(f"{((ev.get('start') or {}).get('local') or '')[:10]} {((ev.get('name') or {}).get('text') or '')} – {why}")
             continue
@@ -185,7 +206,6 @@ def main():
             missing.append(f"{org['name']} ({org['id']})")
             continue
         for ev in evs:
-            ev["_trusted"] = bool(org.get("allMetal"))
             events[ev.get("id")] = ev
     print(f"Eventbrite: {len(events)} upcoming events from {len(organizers) - len(missing)} organisers.")
     now = datetime.now(timezone.utc)
