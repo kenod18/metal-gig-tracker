@@ -83,16 +83,24 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(g["added"], "2026-12-01")
         self.assertEqual(g["priceFrom"], 65.0)
 
-    def test_skips_tributes_addons_past_and_duplicates(self):
+    def test_skips_addons_past_and_duplicates(self):
         data = base_data()
         rep = run(data, [
-            tm_event("T1", "Iron Maiden Tribute Night", "2027-02-01", "Opium", "Dublin", ["Maiden UK"]),
             tm_event("V1", "Gojira - VIP Package", "2027-05-01", "3Arena", "Dublin", ["Gojira"]),
             tm_event("P1", "Some Band", "2026-11-01", "Opium", "Dublin", ["Some Band"]),
             tm_event("G1", "Gojira", "2027-05-01", "3Arena", "Dublin", ["Gojira"]),
             tm_event("G2", "Gojira", "2027-05-01", "3Arena", "Dublin", ["Gojira"]),
         ])
         self.assertEqual(len(rep["added"]), 1)
+
+    def test_keeps_tribute_acts_and_labels_them(self):
+        data = base_data()
+        rep = run(data, [tm_event("T1", "Iron Maiden Tribute Night", "2027-02-01", "Opium", "Dublin", ["Maiden UK"])])
+        self.assertEqual(len(rep["added"]), 1)
+        g = next(g for g in data["gigs"] if g.get("tmId") == "T1")
+        self.assertEqual(g["headliner"], "Maiden UK (tribute)")
+        self.assertEqual(g["notes"], "Tribute act")
+        self.assertIsNone(g["setlist"])
 
     def test_prunes_old_and_sorts(self):
         data = base_data()

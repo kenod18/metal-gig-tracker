@@ -35,9 +35,9 @@ QUERIES = [
     {"countryCode": "GB", "city": "Belfast", "classificationName": "hard rock"},
 ]
 
-# Add-ons, tribute acts and other listings that aren't a real headline gig.
+# Add-ons and other listings that aren't a real gig. Tribute acts are kept (the user wants them).
 SKIP = re.compile(
-    r"\b(tribute|vip|parking|packages?|upgrades?|hospitality|merch|meet\s*(?:&|and)?\s*greet|"
+    r"\b(vip|parking|packages?|upgrades?|hospitality|merch|meet\s*(?:&|and)?\s*greet|"
     r"locker|cloakroom|soundcheck|experience)\b",
     re.I,
 )
@@ -216,20 +216,24 @@ def update_existing(g, f, today):
 
 
 def new_gig(f, today, venue_sizes):
+    tribute = bool(re.search(r"\btribute\b", f["eventName"] + " " + f["headliner"], re.I))
+    headliner = f["headliner"]
+    if tribute and "tribute" not in headliner.lower():
+        headliner += " (tribute)"
     return {
         "date": f["date"],
-        "headliner": f["headliner"],
+        "headliner": headliner,
         "venue": f["venue"],
         "city": f["city"],
         "priceFrom": f["price"],
         "status": f["status"],  # None (blank) when Ticketmaster doesn't say
         "ticketsReleased": f["released"],
         "tickets": {"label": "Buy (Ticketmaster)", "url": f["url"]} if f["url"] else None,
-        "setlist": setlist_link(f["headliner"]),
+        "setlist": None if tribute else setlist_link(f["headliner"]),
         "support": f["support"],
         "genre": f["genre"],
         "venueSize": venue_sizes.get(norm(f["venue"])),
-        "notes": None,
+        "notes": "Tribute act" if tribute else None,
         "tmId": f["tmId"],
         "added": today,
     }

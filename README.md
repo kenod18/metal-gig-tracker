@@ -12,7 +12,7 @@ A read-only Android app for the *Ireland Metal & Hard Rock Gig Tracker* Sheet.
 `data/gigs.json` is the master list.
 
 - **Nightly sync:** every morning, [sync-gigs.yml](.github/workflows/sync-gigs.yml) runs [scripts/sync_ticketmaster.py](scripts/sync_ticketmaster.py). It needs the `TICKETMASTER_API_KEY` repo secret.
-  - **Adds:** new metal and hard rock gigs in Ireland and Belfast. They show a **NEW** badge in the app for a week.
+  - **Adds:** new metal and hard rock gigs in Ireland and Belfast, tribute acts included (labelled "(tribute)"). They show a **NEW** badge in the app for a week.
   - **Updates:** ticket status, release date and a missing price. Gigs that just went on sale show **NOW ON SALE** for a week. Cancelled and postponed shows are flagged.
   - **Keeps:** hand-written notes, support acts, genres and curated links. A "Few left" or "Sold out" status set by hand is never overwritten with "On sale".
   - **Prunes:** gigs more than 60 days in the past.
