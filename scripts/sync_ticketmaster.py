@@ -186,6 +186,16 @@ def find_match(gigs, f):
         h = norm(g.get("headliner"))
         if h and any(h in n or n in h for n in names):
             return g
+    # Same date, city and venue: also accept any billed act named in our headliner,
+    # e.g. "Whitechapel & Sylosis" listed elsewhere as "Sylosis & Whitechapel".
+    acts = [n for n in (norm(a) for a in f["attractions"]) if len(n) >= 4]
+    v = norm(f["venue"])
+    for g in gigs:
+        if g.get("date") != f["date"] or norm(g.get("city")) != norm(f["city"]):
+            continue
+        gv, h = norm(g.get("venue")), norm(g.get("headliner"))
+        if v and gv and (v in gv or gv in v) and any(a in h for a in acts):
+            return g
     return None
 
 
@@ -205,6 +215,9 @@ def update_existing(g, f, today):
     if not g.get("ticketsReleased") and f["released"]:
         g["ticketsReleased"] = f["released"]
         changed.append("release date")
+    if not g.get("support") and f["support"]:
+        g["support"] = f["support"]
+        changed.append("support acts")
     if g.get("priceFrom") is None and f["price"] is not None:
         g["priceFrom"] = f["price"]
         changed.append(f"price €{f['price']:.2f}")
@@ -233,7 +246,7 @@ def new_gig(f, today, venue_sizes):
         "support": f["support"],
         "genre": f["genre"],
         "venueSize": venue_sizes.get(norm(f["venue"])),
-        "notes": "Tribute act" if tribute else None,
+        "notes": "; ".join(x for x in ("Tribute act" if tribute else None, f.get("notes")) if x) or None,
         "tmId": f["tmId"],
         "added": today,
     }
@@ -294,14 +307,18 @@ def main():
     print(f"Ticketmaster returned {len(events)} events, {len(fields)} usable.")
 
     report = merge(data, fields, datetime.now(ZoneInfo("Europe/Dublin")).date())
+    save_and_report(data, report, "Ticketmaster")
 
+
+def save_and_report(data, report, source, extra_lines=()):
     with open(DATA, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(dump(data))
 
-    lines = [f"## Gig sync – {data['updated']}", f"{len(data['gigs'])} gigs in list."]
+    lines = [f"## {source} sync – {data['updated']}", f"{len(data['gigs'])} gigs in list."]
     for title, key_ in (("Added", "added"), ("Updated", "updated"), ("Pruned (past)", "pruned")):
         lines.append(f"\n**{title}: {len(report[key_])}**")
         lines += [f"- {x}" for x in report[key_]]
+    lines += list(extra_lines)
     summary = "\n".join(lines)
     print(summary)
     if os.environ.get("GITHUB_STEP_SUMMARY"):

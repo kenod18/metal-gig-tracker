@@ -1,4 +1,4 @@
-name: Sync gigs from Ticketmaster
+name: Sync gigs (DME + Ticketmaster)
 
 on:
   schedule:
@@ -18,17 +18,25 @@ concurrency: sync-gigs
 jobs:
   sync:
     runs-on: ubuntu-latest
+    env:
+      TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Test merge logic
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
 
-      - name: Sync with Ticketmaster
+      # DME's public event feed – no key needed.
+      - name: Sync with DME Promotions
         if: github.event_name != 'push'
-        env:
-          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
-        run: python3 scripts/sync_ticketmaster.py
+        working-directory: scripts
+        run: python3 sync_dme.py
+
+      # Skipped until the TICKETMASTER_API_KEY secret is added.
+      - name: Sync with Ticketmaster
+        if: github.event_name != 'push' && env.TICKETMASTER_API_KEY != ''
+        working-directory: scripts
+        run: python3 sync_ticketmaster.py
 
       - name: Commit updated list
         if: github.event_name != 'push'
