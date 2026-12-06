@@ -64,7 +64,7 @@ def organizer_events(org_id, token):
     events = []
     for status in ("live", "canceled"):
         params = {"status": status, "order_by": "start_asc", "only_public": "true",
-                  "expand": "venue,ticket_availability,subcategory", "page_size": 50}
+                  "expand": "venue,ticket_availability,subcategory"}
         while True:
             try:
                 body = api_get(f"/organizers/{org_id}/events/", token, params)
