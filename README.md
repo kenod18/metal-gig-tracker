@@ -1,6 +1,6 @@
 # Metal Gigs IE (Android)
 
-A read-only Android app for the *Ireland Metal & Hard Rock Gig Tracker* Sheet.
+A read-only Android app listing metal and hard rock gigs across Ireland and Belfast. `data/gigs.json` is the master list. The old *Ireland Metal & Hard Rock Gig Tracker* Claude Sheet is no longer maintained.
 
 - Every time you open the app (or pull down on the list), it downloads `data/gigs.json` from this repo.
 - The last good copy is saved on the phone. If you're offline, you see that copy.
