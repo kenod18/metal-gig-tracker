@@ -11,17 +11,19 @@ A read-only Android app for the *Ireland Metal & Hard Rock Gig Tracker* Sheet.
 
 `data/gigs.json` is the master list.
 
-- **Nightly sync:** every morning, [sync-gigs.yml](.github/workflows/sync-gigs.yml) runs two scripts on GitHub's servers, so no PC needs to be on:
-  - [scripts/sync_dme.py](scripts/sync_dme.py) reads DME Promotions' public event feed. It needs no key. It adds new DME rock and metal shows, fills in sold-out, on-sale and on-sale-date statuses, and adds support acts and direct ticket links. If the feed's format changes, the step fails without writing anything.
-  - [scripts/sync_ticketmaster.py](scripts/sync_ticketmaster.py) is skipped until the `TICKETMASTER_API_KEY` repo secret is added.
+- **Nightly sync:** every morning, [sync-gigs.yml](.github/workflows/sync-gigs.yml) runs four scripts on GitHub's servers, so no PC needs to be on. Each runs separately: if one source fails, the others are still saved, and the run is marked as failed so you notice.
+  - [scripts/sync_dme.py](scripts/sync_dme.py) reads DME Promotions' public event feed. It needs no key.
+  - [scripts/sync_dolans.py](scripts/sync_dolans.py) reads Dolans' (Limerick) listings as JSON. It needs no key. It takes shows "presented by Bad Reputation" plus metal titles and tributes, and gets prices from the ticket pages.
+  - [scripts/sync_eventbrite.py](scripts/sync_eventbrite.py) uses Eventbrite's official API. It needs the `EVENTBRITE_TOKEN` secret. It follows the promoters listed in [eventbrite_organizers.json](scripts/eventbrite_organizers.json); add a new promoter there.
+  - [scripts/sync_ticketmaster.py](scripts/sync_ticketmaster.py) is skipped until the `TICKETMASTER_API_KEY` secret is added.
 
-  Both scripts follow these rules:
+  All four follow these rules:
   - **Adds:** new metal and hard rock gigs in Ireland and Belfast, tribute acts included (labelled "(tribute)"). They show a **NEW** badge in the app for a week.
   - **Updates:** ticket status, release date and a missing price. Gigs that just went on sale show **NOW ON SALE** for a week. Cancelled and postponed shows are flagged.
   - **Keeps:** hand-written notes, support acts, genres and curated links. A "Few left" or "Sold out" status set by hand is never overwritten with "On sale".
   - **Prunes:** gigs more than 60 days in the past.
-  - **Can't see:** gigs Ticketmaster doesn't sell (Skiddle, Eventbrite, WeGotTickets, small venues). Add those by editing `gigs.json` directly, or ask Claude.
-- **Manual run:** Actions → *Sync gigs from Ticketmaster* → *Run workflow*.
+  - **Can't see:** Eventbrite promoters not in the list, the Metal Warfare forum, Cork and Galway venue listings, Skiddle and WeGotTickets. Add those gigs by editing `gigs.json` directly, or ask Claude.
+- **Manual run:** Actions → *Sync gigs (DME, Dolans, Eventbrite, Ticketmaster)* → *Run workflow*.
 - **Stale warning:** the app's header turns red ("list is N days old") if the list hasn't synced for more than 3 days.
 
 No rebuild is needed for data changes: the app downloads the list every time it opens.

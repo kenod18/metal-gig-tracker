@@ -1,4 +1,4 @@
-name: Sync gigs (DME + Ticketmaster)
+name: Sync gigs (DME, Dolans, Eventbrite, Ticketmaster)
 
 on:
   schedule:
@@ -20,21 +20,45 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+      EVENTBRITE_TOKEN: ${{ secrets.EVENTBRITE_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Test merge logic
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
 
+      # Each source runs on its own: one failing (site down, feed changed) doesn't stop
+      # the others or the commit. The last step then marks the run as failed so you see it.
+
       # DME's public event feed – no key needed.
       - name: Sync with DME Promotions
+        id: dme
         if: github.event_name != 'push'
+        continue-on-error: true
         working-directory: scripts
         run: python3 sync_dme.py
 
+      # Dolans' listings as JSON – no key needed.
+      - name: Sync with Dolans (Limerick)
+        id: dolans
+        if: github.event_name != 'push'
+        continue-on-error: true
+        working-directory: scripts
+        run: python3 sync_dolans.py
+
+      # Skipped until the EVENTBRITE_TOKEN secret is added.
+      - name: Sync with Eventbrite
+        id: eventbrite
+        if: github.event_name != 'push' && env.EVENTBRITE_TOKEN != ''
+        continue-on-error: true
+        working-directory: scripts
+        run: python3 sync_eventbrite.py
+
       # Skipped until the TICKETMASTER_API_KEY secret is added.
       - name: Sync with Ticketmaster
+        id: ticketmaster
         if: github.event_name != 'push' && env.TICKETMASTER_API_KEY != ''
+        continue-on-error: true
         working-directory: scripts
         run: python3 sync_ticketmaster.py
 
@@ -50,3 +74,9 @@ jobs:
             git commit -m "Nightly gig sync $(date -u +%F)"
             git push
           fi
+
+      - name: Report failed sources
+        if: steps.dme.outcome == 'failure' || steps.dolans.outcome == 'failure' || steps.eventbrite.outcome == 'failure' || steps.ticketmaster.outcome == 'failure'
+        run: |
+          echo "::error::A source failed – DME: ${{ steps.dme.outcome }}, Dolans: ${{ steps.dolans.outcome }}, Eventbrite: ${{ steps.eventbrite.outcome }}, Ticketmaster: ${{ steps.ticketmaster.outcome }}. Other sources were still saved."
+          exit 1

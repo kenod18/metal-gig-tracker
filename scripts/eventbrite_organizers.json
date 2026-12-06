@@ -1,0 +1,15 @@
+{
+  "_about": "Eventbrite organiser accounts the nightly sync follows. Eventbrite's API has no city search, so new promoters must be added here (the id is the number at the end of their eventbrite.ie/o/... page). allMetal=true: every event they list is taken (bands' and tribute acts' own pages); otherwise an event must look metal by its name, summary or genre.",
+  "organizers": [
+    {"id": "116432011571", "name": "Alt Belfast (Voodoo, Belfast)"},
+    {"id": "15607332887", "name": "Live Free Tourbooking (Deer's Head, Ulster Sports Club, Lost Lane, Sound House)"},
+    {"id": "89708140843", "name": "Near Death Collective (Belfast)", "allMetal": true},
+    {"id": "17407589081", "name": "Dark Arts Promotions (Crypt of the Riff, Voodoo)", "allMetal": true},
+    {"id": "121059535063", "name": "F.P. Promotions (Belfast Empire)"},
+    {"id": "36913527503", "name": "Kino Events House promoter (Cork)"},
+    {"id": "17262752271", "name": "Moretallica (Metallica tribute tour)", "allMetal": true},
+    {"id": "121797328718", "name": "Gun Ghaol (band's own dates)", "allMetal": true},
+    {"id": "120423497751", "name": "Nic Cage Against The Machine (RATM tribute)", "allMetal": true},
+    {"id": "31692385567", "name": "SCE (Ulster Sports Club, Belfast)"}
+  ]
+}

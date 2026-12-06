@@ -174,17 +174,23 @@ def dedupe(fields):
 
 # ---------------------------------------------------------------- merge
 
+def core(name):
+    """The act's own name, without "(Metallica tribute)", ", Tribute to...", " - tour name" etc."""
+    return norm(re.split(r"\s*[(,:|]|\s+[-–]\s+|\s+presented by\s+|\s+\+\s+", name or "", maxsplit=1, flags=re.I)[0])
+
+
 def find_match(gigs, f):
     for g in gigs:
-        if f["tmId"] and g.get("tmId") == f["tmId"]:
+        if f.get("tmId") and g.get("tmId") == f["tmId"]:
             return g
     # Headliner and event title only: matching on support acts could pair the wrong gigs.
     names = [n for n in (norm(f["headliner"]), norm(f["eventName"])) if len(n) >= 3]
+    cores = {c for c in (core(f["headliner"]), core(f["eventName"])) if len(c) >= 4}
     for g in gigs:
         if g.get("date") != f["date"] or norm(g.get("city")) != norm(f["city"]):
             continue
         h = norm(g.get("headliner"))
-        if h and any(h in n or n in h for n in names):
+        if h and (any(h in n or n in h for n in names) or core(g.get("headliner")) in cores):
             return g
     # Same date, city and venue: also accept any billed act named in our headliner,
     # e.g. "Whitechapel & Sylosis" listed elsewhere as "Sylosis & Whitechapel".
@@ -201,7 +207,7 @@ def find_match(gigs, f):
 
 def update_existing(g, f, today):
     changed = []
-    if f["tmId"] and g.get("tmId") != f["tmId"]:
+    if f.get("tmId") and g.get("tmId") != f["tmId"]:
         g["tmId"] = f["tmId"]
     new = f["status"]
     old = g.get("status")
@@ -223,7 +229,7 @@ def update_existing(g, f, today):
         changed.append(f"price €{f['price']:.2f}")
     link = g.get("tickets") or {}
     if f["url"] and (not link or "search" in (link.get("label") or "").lower()):
-        g["tickets"] = {"label": "Buy (Ticketmaster)", "url": f["url"]}
+        g["tickets"] = {"label": f.get("ticketLabel") or "Buy (Ticketmaster)", "url": f["url"]}
         changed.append("ticket link")
     return changed
 
@@ -241,13 +247,13 @@ def new_gig(f, today, venue_sizes):
         "priceFrom": f["price"],
         "status": f["status"],  # None (blank) when Ticketmaster doesn't say
         "ticketsReleased": f["released"],
-        "tickets": {"label": "Buy (Ticketmaster)", "url": f["url"]} if f["url"] else None,
+        "tickets": {"label": f.get("ticketLabel") or "Buy (Ticketmaster)", "url": f["url"]} if f["url"] else None,
         "setlist": None if tribute else setlist_link(f["headliner"]),
         "support": f["support"],
         "genre": f["genre"],
         "venueSize": venue_sizes.get(norm(f["venue"])),
         "notes": "; ".join(x for x in ("Tribute act" if tribute else None, f.get("notes")) if x) or None,
-        "tmId": f["tmId"],
+        "tmId": f.get("tmId"),
         "added": today,
     }
 
