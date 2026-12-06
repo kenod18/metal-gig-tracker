@@ -1,8 +1,12 @@
 name: Sync gigs (DME, Dolans, Eventbrite, Ticketmaster)
 
 on:
+  # GitHub schedules are in UTC (and can start up to ~30 min late):
+  #   05:30 UTC = 05:30 Irish (winter) / 06:30 (summer) – overnight announcements
+  #   10:30 UTC = 10:30 Irish (winter) / 11:30 (summer) – always after the usual 10:00 on-sales
   schedule:
-    - cron: '30 5 * * *'   # every morning, ~05:30 Irish time
+    - cron: '30 5 * * *'
+    - cron: '30 10 * * *'
   workflow_dispatch:
   push:
     branches: [main]
