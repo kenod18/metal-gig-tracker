@@ -56,7 +56,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         GigCheckWorker.schedule(this)
-        askForNotificationPermission()
+        // Only on a fresh launch, not when the screen rotates.
+        if (savedInstanceState == null) askForNotificationPermission()
         setContent {
             MetalTheme { GigApp() }
         }
@@ -96,7 +97,7 @@ fun GigApp(vm: GigViewModel = viewModel()) {
                             val updatedDate = state.data.updated
                                 ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
                             val ageDays = updatedDate?.let { ChronoUnit.DAYS.between(it, today) }
-                            // The list syncs nightly, so more than 3 days old means the sync has stopped.
+                            // The list syncs several times a day, so more than 3 days old means the sync has stopped.
                             val stale = ageDays != null && ageDays > 3
                             Text(
                                 buildString {

@@ -1,5 +1,5 @@
 {
-  "_about": "Eventbrite organiser accounts the nightly sync follows. Eventbrite's API has no city search, so new promoters must be added here (the id is the number at the end of their eventbrite.ie/o/... page). An event is taken only if it looks metal (name, summary, genre tag or a metal tribute target) or is by an act already in gigs.json.",
+  "_about": "Eventbrite organiser accounts the gig sync follows. Eventbrite's API has no city search, so new promoters must be added here (the id is the number at the end of their eventbrite.ie/o/... page). An event is taken only if it looks metal (name, summary, genre tag or a metal tribute target) or is by an act already in gigs.json.",
   "organizers": [
     {"id": "116432011571", "name": "Alt Belfast (Voodoo, Belfast)"},
     {"id": "15607332887", "name": "Live Free Tourbooking (Deer's Head, Ulster Sports Club, Lost Lane, Sound House)"},

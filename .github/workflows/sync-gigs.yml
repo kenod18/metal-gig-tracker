@@ -23,7 +23,9 @@ on:
 permissions:
   contents: write
 
-concurrency: sync-gigs
+# One sync at a time. Code pushes (tests only) get their own queue, so a push can't
+# cancel a scheduled sync that's waiting its turn.
+concurrency: sync-gigs-${{ github.event_name == 'push' && 'tests' || 'sync' }}
 
 jobs:
   sync:
@@ -56,10 +58,11 @@ jobs:
         working-directory: scripts
         run: python3 sync_dolans.py
 
-      # Skipped until the EVENTBRITE_TOKEN secret is added.
+      # Uses the EVENTBRITE_TOKEN secret. Not skipped when it's missing: if the secret is
+      # ever deleted, the step fails with "EVENTBRITE_TOKEN is not set" so you notice.
       - name: Sync with Eventbrite
         id: eventbrite
-        if: github.event_name != 'push' && env.EVENTBRITE_TOKEN != ''
+        if: github.event_name != 'push'
         continue-on-error: true
         working-directory: scripts
         run: python3 sync_eventbrite.py

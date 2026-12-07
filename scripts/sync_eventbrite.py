@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nightly sync of data/gigs.json with Eventbrite, via its official API.
+"""Scheduled sync of data/gigs.json with Eventbrite, via its official API.
 
 Needs the EVENTBRITE_TOKEN environment variable (your Eventbrite *private token*).
 Eventbrite's API no longer searches by city, so this follows the promoters listed in

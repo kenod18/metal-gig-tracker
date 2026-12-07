@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nightly sync of data/gigs.json with the Ticketmaster Discovery API.
+"""Scheduled sync of data/gigs.json with the Ticketmaster Discovery API.
 
 gigs.json is the master list. This script only adds and fills in:
   * new metal / hard rock gigs in Ireland and Belfast are added (marked with "added")

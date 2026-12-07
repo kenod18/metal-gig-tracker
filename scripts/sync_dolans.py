@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nightly sync of data/gigs.json with Dolans (Limerick) listings.
+"""Scheduled sync of data/gigs.json with Dolans (Limerick) listings.
 
 Dolans' website is Squarespace, which serves any page as JSON with ?format=json, so no browser
 or key is needed. Dolans lists everything (comedy, pop, trad...) with no genre tags, so metal

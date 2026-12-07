@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nightly sync of data/gigs.json with DME Promotions' own event feed.
+"""Scheduled sync of data/gigs.json with DME Promotions' own event feed.
 
 DME (dme-promotions.com) promotes most mid-size rock/metal shows in Dublin and some in
 Belfast. Its website loads listings from a public JSON endpoint, so no browser or API key

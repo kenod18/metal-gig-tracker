@@ -22,7 +22,7 @@ data class Gig(
     val genre: String? = null,
     val venueSize: String? = null,
     val notes: String? = null,
-    /** Date the nightly sync first added this gig. */
+    /** Date a sync (or a hand edit) first added this gig. */
     val added: String? = null,
     /** Date the ticket status last changed. */
     val statusChanged: String? = null,

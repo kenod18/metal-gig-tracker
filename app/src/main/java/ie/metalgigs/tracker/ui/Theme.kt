@@ -33,7 +33,7 @@ fun MetalTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = MetalColors, content = content)
 }
 
-/** Pill colours mirror the dropdown colours in the Sheet. Pair = background to text. */
+/** Pill colours, as background and text. */
 data class PillColors(val bg: Color, val fg: Color)
 
 fun statusColors(status: String): PillColors = when (status) {

@@ -47,7 +47,14 @@ class GigRepository(private val context: Context) {
             }
             val text = conn.inputStream.bufferedReader().use { it.readText() }
             val data = parse(text) // only cache what parses
-            cacheFile.writeText(text)
+            // The app and the background check can both save at once: write a temp file and
+            // swap it in, so the cache is never left half-written.
+            val tmp = File.createTempFile("gigs", ".json", context.filesDir)
+            tmp.writeText(text)
+            if (!tmp.renameTo(cacheFile)) {
+                cacheFile.writeText(text)
+                tmp.delete()
+            }
             data
         } finally {
             conn.disconnect()
