@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ie.metalgigs.tracker.data.GigData
 import ie.metalgigs.tracker.data.GigRepository
+import ie.metalgigs.tracker.notify.NewGigNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,8 @@ class GigViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             val result = runCatching { repo.fetchRemote() }
+            // Anything new is on screen with a NEW badge, so the background check needn't announce it.
+            result.getOrNull()?.let { NewGigNotifier.markSeen(getApplication(), it) }
             _state.update { s ->
                 result.fold(
                     onSuccess = { s.copy(data = it, refreshing = false, error = null) },
