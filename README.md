@@ -4,7 +4,7 @@ A read-only Android app listing metal and hard rock gigs across Ireland and Belf
 
 - Every time you open the app (or pull down on the list), it downloads `data/gigs.json` from this repo.
 - The last good copy is saved on the phone. If you're offline, you see that copy.
-- The list has filters for city and genre, a search box, and grouping by month. Tap a gig for notes plus ticket and setlist links.
+- The list has filters for city and genre, a search box, and grouping by month. Tap a gig for notes plus ticket and setlist links, **Add to calendar** (timed from the door time when known, otherwise all day) and **Share**.
 - A second tab lists the "Where to check" sources.
 - **New-gig notifications:** every 3 hours or so, a background check downloads the list and posts one notification for any gigs added since the last check, for example "3 new gigs". Android picks the exact time to save battery. Status changes don't trigger a notification. The first check after installing only records the current list, and gigs you've already seen in the open app aren't announced. Turn the notifications off in Android's app settings under *New gigs*.
 
