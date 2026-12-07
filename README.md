@@ -12,7 +12,7 @@ A read-only Android app listing metal and hard rock gigs across Ireland and Belf
 
 `data/gigs.json` is the master list.
 
-- **Sync, twice daily:** at 05:30 and 10:30 UTC (06:30 and 11:30 Irish summer time), so the second run catches the usual 10:00 on-sales. [sync-gigs.yml](.github/workflows/sync-gigs.yml) runs four scripts on GitHub's servers, so no PC needs to be on. Each runs separately: if one source fails, the others are still saved, and the run is marked as failed so you notice.
+- **Sync, twice daily plus backups:** the main runs are at 05:30 and 10:30 UTC (06:30 and 11:30 Irish summer time), so the second run catches the usual 10:00 on-sales. Backup runs at 07:30 and 13:30 UTC cover GitHub delaying or skipping a scheduled run. A run with nothing new makes no commit. [sync-gigs.yml](.github/workflows/sync-gigs.yml) runs four scripts on GitHub's servers, so no PC needs to be on. Each runs separately: if one source fails, the others are still saved, and the run is marked as failed so you notice.
   - [scripts/sync_dme.py](scripts/sync_dme.py) reads DME Promotions' public event feed. It needs no key.
   - [scripts/sync_dolans.py](scripts/sync_dolans.py) reads Dolans' (Limerick) listings as JSON. It needs no key. It takes shows "presented by Bad Reputation" plus metal titles and tributes, and gets prices from the ticket pages.
   - [scripts/sync_eventbrite.py](scripts/sync_eventbrite.py) uses Eventbrite's official API. It needs the `EVENTBRITE_TOKEN` secret. It follows the promoters listed in [eventbrite_organizers.json](scripts/eventbrite_organizers.json); add a new promoter there.
