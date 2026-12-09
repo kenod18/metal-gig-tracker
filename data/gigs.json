@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "gigs": [
     {"date": "2026-11-25", "headliner": "Avatar", "venue": "Limelight 1", "city": "Belfast", "priceFrom": null, "status": null, "ticketsReleased": null, "tickets": {"label": "Ticketmaster search", "url": "https://www.ticketmaster.co.uk/search?q=Avatar"}, "setlist": {"label": "Latest setlists", "url": "https://www.setlist.fm/setlists/avatar-7bd462cc.html"}, "support": "Neckbreaker", "genre": "Heavy metal", "venueSize": "Club", "notes": null},
     {"date": "2026-11-25", "headliner": "Eagles of Death Metal", "venue": "The Academy", "city": "Dublin", "priceFrom": 40.2, "status": null, "ticketsReleased": "2026-03-27", "tickets": {"label": "Ticketmaster search", "url": "https://www.ticketmaster.ie/search?q=Eagles+of+Death+Metal"}, "setlist": {"label": "Search setlist.fm", "url": "https://www.setlist.fm/search?query=Eagles+of+Death+Metal"}, "support": null, "genre": "Hard rock", "venueSize": "Club", "notes": "Plus fees; Death By Sexy 20th anniversary"},
