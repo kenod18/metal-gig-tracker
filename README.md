@@ -24,6 +24,7 @@ A read-only Android app listing metal and hard rock gigs across Ireland and Belf
   - **Keeps:** hand-written notes, support acts, genres and curated links. A "Few left" or "Sold out" status set by hand is never overwritten with "On sale".
   - **Prunes:** gigs more than 60 days in the past.
   - **Can't see:** Eventbrite promoters not in the list, the Metal Warfare forum, Cork and Galway venue listings, Skiddle and WeGotTickets. Add those gigs by editing `gigs.json` directly, or ask Claude.
+- **On-time trigger:** GitHub often starts scheduled runs many hours late, so cron-job.org starts the sync at 05:30 and 10:30 Irish time by calling GitHub's `workflow_dispatch` API (`POST https://api.github.com/repos/<owner>/<repo>/actions/workflows/sync-gigs.yml/dispatches`, body `{"ref":"main"}`). It uses a fine-grained token limited to this repo with *Actions: read and write*, which is stored only in cron-job.org. When the token expires, make a new one and paste it into both cron-job.org jobs. The GitHub schedule above stays on as a backup.
 - **Manual run:** Actions → *Sync gigs (DME, Dolans, Eventbrite, Ticketmaster)* → *Run workflow*.
 - **Stale warning:** the app's header turns red ("list is N days old") if the list hasn't synced for more than 3 days.
 
